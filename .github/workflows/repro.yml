@@ -32,19 +32,20 @@ jobs:
 
   run:
     needs: build
-    name: ${{ matrix.scenario }} ${{ matrix.template }} ${{ matrix.variant }} ${{ matrix.sdk }}
+    name: ${{ matrix.rows }} ${{ matrix.template }} ${{ matrix.variant }} ${{ matrix.sdk }}
     runs-on: windows-2025
     timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
         sdk: ['2.7.2']
-        scenario: [First, Second]
-        template: [TextRow, DetailRow]
+        rows: ['75', '0,50,0,75,20,75,33']
+        template: [TextRow, DetailRow, CollapsedDetailRow]
         variant: [Default, NoPlaceholders, DefaultMinHeight, KeepScrollOffset]
         include:
-          - { sdk: '1.8.260529003', scenario: First, template: TextRow, variant: Default }
-          - { sdk: '1.8.260529003', scenario: Second, template: TextRow, variant: Default }
+          - { sdk: '1.8.260529003', rows: '75', template: CollapsedDetailRow, variant: Default }
+          - { sdk: '1.8.260529003', rows: '0,50,0,75,20,75,33', template: TextRow, variant: Default }
+          - { sdk: '1.8.260529003', rows: '0,50,0,75,20,75,33', template: DetailRow, variant: Default }
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -53,11 +54,11 @@ jobs:
       - name: Scroll
         shell: pwsh
         env:
-          REPRO_SCENARIO: ${{ matrix.scenario }}
+          REPRO_ROWS: ${{ matrix.rows }}
+          REPRO_DELAY: ${{ matrix.rows == '75' && '200' || '0' }}
           REPRO_TEMPLATE: ${{ matrix.template }}
           REPRO_VARIANT: ${{ matrix.variant }}
-          REPRO_DELAYS: '0,50,100,200,300,500,1000'
-          REPRO_SECONDS: '210'
+          REPRO_SECONDS: '75'
           REPRO_RESULTS: ${{ github.workspace }}\results\lab.txt
         run: |
           New-Item -ItemType Directory -Force results | Out-Null
@@ -68,5 +69,5 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: results-${{ matrix.scenario }}-${{ matrix.template }}-${{ matrix.variant }}-${{ matrix.sdk }}
+          name: results-${{ matrix.rows == '75' && 'one' || 'series' }}-${{ matrix.template }}-${{ matrix.variant }}-${{ matrix.sdk }}
           path: results/

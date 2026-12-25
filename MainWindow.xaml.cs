@@ -1,7 +1,7 @@
+using System.Diagnostics;
 using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 
 namespace ScrollIntoViewRepro;
 
@@ -44,16 +44,16 @@ public sealed partial class MainWindow : Window
             list.ItemContainerStyle = (Style)Root.Resources["CompactRow"];
         }
 
+        if (options.Variant is "KeepScrollOffset")
+        {
+            list.ItemsPanel = (ItemsPanelTemplate)Root.Resources["KeepScrollOffsetPanel"];
+        }
+
         var loadedSource = new TaskCompletionSource();
         list.Loaded += (_, _) => loadedSource.TrySetResult();
         ListHost.Children.Clear();
         ListHost.Children.Add(list);
         await loadedSource.Task;
-
-        if (options.Variant is "KeepScrollOffset")
-        {
-            ((ItemsStackPanel)list.ItemsPanelRoot).ItemsUpdatingScrollMode = ItemsUpdatingScrollMode.KeepScrollOffset;
-        }
 
         return list;
     }
@@ -71,34 +71,46 @@ public sealed partial class MainWindow : Window
         return $"First visible row: {panel.FirstVisibleIndex}, row {row}: {top}";
     }
 
+    static async Task<bool> WaitUntilAtTop(ListView list, int row)
+    {
+        var clock = Stopwatch.StartNew();
+        var checksInARow = 0;
+        while (clock.Elapsed < settleTime && checksInARow < 2)
+        {
+            await Task.Delay(15);
+            checksInARow = IsAtTop(list, row) ? checksInARow + 1 : 0;
+        }
+
+        return checksInARow is 2;
+    }
+
     async Task RunAutomatically(string resultsPath)
     {
         var results = new ReproResults(options);
         var end = DateTime.UtcNow + options.Duration;
         try
         {
-            for (var run = 0; DateTime.UtcNow < end; run++)
+            while (DateTime.UtcNow < end)
             {
-                var delay = options.Delays[run % options.Delays.Length];
                 var list = await ShowNewList();
-                var row = 75;
-
-                if (options.Scenario is "Second")
+                foreach (var row in options.Rows)
                 {
-                    await Task.Delay(1500);
+                    await Task.Delay(options.Delay);
+                    var trace = new LayoutTrace(list);
                     ScrollToTop(list, row);
-                    row = 20;
-                }
+                    var isAtTop = await WaitUntilAtTop(list, row);
+                    trace.Stop();
+                    var firstVisibleRow = ((ItemsStackPanel)list.ItemsPanelRoot).FirstVisibleIndex;
+                    var description = Describe(list, row);
+                    var isRepaired = false;
+                    if (!isAtTop)
+                    {
+                        ScrollToTop(list, row);
+                        isRepaired = await WaitUntilAtTop(list, row);
+                    }
 
-                await Task.Delay(delay);
-                ScrollToTop(list, row);
-                await Task.Delay(settleTime);
-                var isAtTop = IsAtTop(list, row);
-                var firstVisibleRow = ((ItemsStackPanel)list.ItemsPanelRoot).FirstVisibleIndex;
-                var description = Describe(list, row);
-                ScrollToTop(list, row);
-                await Task.Delay(settleTime);
-                results.Add(delay, isAtTop, firstVisibleRow - row, wasRepaired: IsAtTop(list, row), description);
+                    results.Add(row, isAtTop, firstVisibleRow - row, isRepaired, description, trace);
+                }
             }
 
             results.Save(resultsPath);

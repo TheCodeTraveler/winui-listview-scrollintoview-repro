@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using Microsoft.UI.Xaml.Controls;
 
@@ -5,36 +6,43 @@ namespace ScrollIntoViewRepro;
 
 public sealed class ReproResults(ReproOptions options)
 {
-    readonly SortedDictionary<int, (int Total, int Missed)> byDelay = [];
-    readonly SortedDictionary<int, int> distances = [];
-    readonly List<string> misses = [];
-    int repaired;
+    const int maximumTraces = 6;
 
-    public void Add(int delay, bool isAtTop, int distance, bool wasRepaired, string description)
+    readonly SortedDictionary<int, (int Total, int Missed)> byRow = [];
+    readonly SortedDictionary<int, int> distances = [];
+    readonly List<string> traces = [];
+    int repaired;
+    bool hasHitTrace;
+
+    public void Add(int row, bool isAtTop, int distance, bool isRepaired, string description, LayoutTrace trace)
     {
-        var count = byDelay.GetValueOrDefault(delay);
-        byDelay[delay] = (count.Total + 1, count.Missed + (isAtTop ? 0 : 1));
-        if (isAtTop)
+        var count = byRow.GetValueOrDefault(row);
+        byRow[row] = (count.Total + 1, count.Missed + (isAtTop ? 0 : 1));
+        if (!isAtTop)
         {
-            return;
+            distances[distance] = distances.GetValueOrDefault(distance) + 1;
+            repaired += isRepaired ? 1 : 0;
         }
 
-        distances[distance] = distances.GetValueOrDefault(distance) + 1;
-        repaired += wasRepaired ? 1 : 0;
-        misses.Add($"MISS after {delay} ms: {description}");
+        if (isAtTop ? !hasHitTrace && count.Total > 0 : traces.Count < maximumTraces)
+        {
+            hasHitTrace |= isAtTop;
+            traces.Add($"{(isAtTop ? "HIT" : "MISS")} {description}{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", trace.Lines)}");
+        }
     }
 
     public void Save(string path)
     {
+        var name = $"{options.Template} {options.Variant} rows {string.Join('-', options.Rows)} delay {options.Delay.TotalMilliseconds} ms";
+        var winUIVersion = FileVersionInfo.GetVersionInfo(typeof(ListView).Assembly.Location).FileVersion;
         StringBuilder text = new();
-        var winUIVersion = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(ListView).Assembly.Location).FileVersion;
-        text.AppendLine($"ARM {options.Scenario} {options.Template} {options.Variant} WinUI {winUIVersion} OS {Environment.OSVersion.Version}");
-        text.AppendLine($"RESULT {options.Scenario} {options.Template} {options.Variant}: missed {byDelay.Values.Sum(static item => item.Missed)} of {byDelay.Values.Sum(static item => item.Total)}, a second scroll repaired {repaired}");
-        text.AppendLine("DELAYS " + string.Join(", ", byDelay.Select(static item => $"{item.Key} ms {item.Value.Missed}/{item.Value.Total}")));
+        text.AppendLine($"ARM {name} WinUI {winUIVersion} OS {Environment.OSVersion.Version}");
+        text.AppendLine($"RESULT {name}: missed {byRow.Values.Sum(static item => item.Missed)} of {byRow.Values.Sum(static item => item.Total)}, a second scroll repaired {repaired}");
+        text.AppendLine("JUMPS " + string.Join(", ", byRow.Select(static item => $"to {item.Key} {item.Value.Missed}/{item.Value.Total}")));
         text.AppendLine("WHERE " + string.Join(", ", distances.Select(static item => $"{item.Key:+0;-0;0} rows: {item.Value}")));
-        foreach (var miss in misses.Take(12))
+        foreach (var trace in traces)
         {
-            text.AppendLine(miss);
+            text.AppendLine(trace);
         }
 
         File.WriteAllText(path, text.ToString());
