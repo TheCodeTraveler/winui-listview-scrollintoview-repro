@@ -7,7 +7,5 @@ public sealed partial class Row(int number)
 {
     public string Text { get; } = $"Row {number}";
 
-    public Visibility DetailVisibility { get; } = number % 3 is 0 ? Visibility.Visible : Visibility.Collapsed;
-
-    public Visibility NoDetailVisibility => Visibility.Collapsed;
+    public Visibility DetailVisibility => Visibility.Collapsed;
 }

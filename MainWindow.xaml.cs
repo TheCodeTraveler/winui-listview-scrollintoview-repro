@@ -18,6 +18,10 @@ public sealed partial class MainWindow : Window
         {
             Root.Loaded += async (_, _) => await RunAutomatically(options.ResultsPath);
         }
+        else if (options.IsScrollingAtLaunch)
+        {
+            Root.Loaded += OnScrollClicked;
+        }
     }
 
     async void OnScrollClicked(object sender, RoutedEventArgs args)
@@ -26,7 +30,7 @@ public sealed partial class MainWindow : Window
         await Task.Delay(200);
         ScrollToTop(list, 75);
         await Task.Delay(settleTime);
-        Status.Text = $"Requested row 75. {Describe(list, 75)}";
+        Status.Text = $"Row 75 should be at the top. {Describe(list, 75)}.";
     }
 
     async Task<ListView> ShowNewList()
@@ -39,14 +43,9 @@ public sealed partial class MainWindow : Window
             ShowsScrollingPlaceholders = options.Variant is not "NoPlaceholders"
         };
 
-        if (options.Variant is not ("DefaultMinHeight" or "KeepScrollOffsetDefaultMinHeight"))
+        if (options.Variant is not "DefaultMinHeight")
         {
             list.ItemContainerStyle = (Style)Root.Resources["CompactRow"];
-        }
-
-        if (options.Variant is "KeepScrollOffset" or "KeepScrollOffsetDefaultMinHeight")
-        {
-            list.ItemsPanel = (ItemsPanelTemplate)Root.Resources["KeepScrollOffsetPanel"];
         }
 
         var loadedSource = new TaskCompletionSource();

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text;
-using Microsoft.UI.Xaml.Controls;
 
 namespace ScrollIntoViewRepro;
 
@@ -10,6 +9,7 @@ public sealed class ReproResults(ReproOptions options)
 
     readonly SortedDictionary<int, (int Total, int Missed)> byRow = [];
     readonly SortedDictionary<int, int> distances = [];
+    readonly HashSet<int> tracedDistances = [];
     readonly List<string> traces = [];
     int repaired;
     bool hasHitTrace;
@@ -24,7 +24,7 @@ public sealed class ReproResults(ReproOptions options)
             repaired += isRepaired ? 1 : 0;
         }
 
-        if (isAtTop ? !hasHitTrace && count.Total > 0 : traces.Count < maximumTraces)
+        if (isAtTop ? !hasHitTrace && count.Total > 0 : traces.Count < maximumTraces && tracedDistances.Add(distance))
         {
             hasHitTrace |= isAtTop;
             traces.Add($"{(isAtTop ? "HIT" : "MISS")} {description}{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", trace.Lines)}");
@@ -34,7 +34,7 @@ public sealed class ReproResults(ReproOptions options)
     public void Save(string path)
     {
         var name = $"{options.Template} {options.Variant} rows {string.Join('-', options.Rows)} delay {options.Delay.TotalMilliseconds} ms";
-        var winUIVersion = FileVersionInfo.GetVersionInfo(typeof(ListView).Assembly.Location).FileVersion;
+        var winUIVersion = FileVersionInfo.GetVersionInfo(Path.Combine(AppContext.BaseDirectory, "Microsoft.UI.Xaml.dll")).FileVersion;
         StringBuilder text = new();
         text.AppendLine($"ARM {name} WinUI {winUIVersion} OS {Environment.OSVersion.Version}");
         text.AppendLine($"RESULT {name}: missed {byRow.Values.Sum(static item => item.Missed)} of {byRow.Values.Sum(static item => item.Total)}, a second scroll repaired {repaired}");

@@ -32,42 +32,60 @@ jobs:
 
   run:
     needs: build
-    name: ${{ matrix.rows }} ${{ matrix.template }} ${{ matrix.variant }} ${{ matrix.sdk }}
+    name: "${{ matrix.expect == 'Misses' && 'bug' || 'control' }}: ${{ matrix.case }} ${{ matrix.template }} ${{ matrix.variant }} ${{ matrix.sdk }}"
     runs-on: windows-2025
     timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        sdk: ['2.7.2']
-        rows: ['75', '0,50,0,75,20,75,33']
-        template: [TextRow, DetailRow, CollapsedDetailRow, CompiledCollapsedDetailRow]
-        variant: [Default, NoPlaceholders, DefaultMinHeight, KeepScrollOffset, KeepScrollOffsetDefaultMinHeight]
         include:
-          - { sdk: '1.8.260529003', rows: '75', template: CollapsedDetailRow, variant: Default }
-          - { sdk: '1.8.260529003', rows: '0,50,0,75,20,75,33', template: TextRow, variant: Default }
-          - { sdk: '1.8.260529003', rows: '0,50,0,75,20,75,33', template: DetailRow, variant: Default }
+          - { sdk: '2.7.2', case: OneScroll, template: HiddenDetailRow, variant: Default, expect: Misses }
+          - { sdk: '2.7.2', case: OneScroll, template: HiddenDetailRow, variant: NoPlaceholders, expect: NoMisses }
+          - { sdk: '2.7.2', case: OneScroll, template: HiddenDetailRow, variant: DefaultMinHeight, expect: NoMisses }
+          - { sdk: '2.7.2', case: OneScroll, template: HiddenDetailRowWithCompiledBinding, variant: Default, expect: NoMisses }
+          - { sdk: '2.7.2', case: ScrollSeries, template: TextRow, variant: Default, expect: Misses }
+          - { sdk: '2.7.2', case: ScrollSeries, template: TextRow, variant: NoPlaceholders, expect: NoMisses }
+          - { sdk: '2.7.2', case: ScrollSeries, template: TextRow, variant: DefaultMinHeight, expect: NoMisses }
+          - { sdk: '2.7.2', case: ScrollSeries, template: HiddenDetailRowWithCompiledBinding, variant: Default, expect: Misses }
+          - { sdk: '1.8.260529003', case: OneScroll, template: HiddenDetailRow, variant: Default, expect: Misses }
+          - { sdk: '1.8.260529003', case: OneScroll, template: HiddenDetailRow, variant: NoPlaceholders, expect: NoMisses }
+          - { sdk: '1.8.260529003', case: OneScroll, template: HiddenDetailRow, variant: DefaultMinHeight, expect: NoMisses }
+          - { sdk: '1.8.260529003', case: ScrollSeries, template: TextRow, variant: Default, expect: Misses }
+          - { sdk: '1.8.260529003', case: ScrollSeries, template: TextRow, variant: NoPlaceholders, expect: NoMisses }
+          - { sdk: '1.8.260529003', case: ScrollSeries, template: TextRow, variant: DefaultMinHeight, expect: NoMisses }
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: app-${{ matrix.sdk }}
           path: app
-      - name: Scroll
+      - name: Scroll and check
         shell: pwsh
-        env:
-          REPRO_ROWS: ${{ matrix.rows }}
-          REPRO_DELAY: ${{ matrix.rows == '75' && '200' || '0' }}
-          REPRO_TEMPLATE: ${{ matrix.template }}
-          REPRO_VARIANT: ${{ matrix.variant }}
-          REPRO_SECONDS: '75'
-          REPRO_RESULTS: ${{ github.workspace }}\results\lab.txt
-        run: |
-          New-Item -ItemType Directory -Force results | Out-Null
-          $app = Start-Process -FilePath .\app\ScrollIntoViewRepro.exe -PassThru
-          if (-not $app.WaitForExit(420000)) { $app.Kill(); Add-Content results\lab.txt 'TIMED OUT' }
-          "exit code $($app.ExitCode)"
-          Get-Content results\lab.txt
+        run: ./eng/run.ps1 -App ./app/ScrollIntoViewRepro.exe -Case ${{ matrix.case }} -Template ${{ matrix.template }} -Variant ${{ matrix.variant }} -Expect ${{ matrix.expect }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: results-${{ matrix.rows == '75' && 'one' || 'series' }}-${{ matrix.template }}-${{ matrix.variant }}-${{ matrix.sdk }}
-          path: results/
+          name: results-${{ matrix.case }}-${{ matrix.template }}-${{ matrix.variant }}-${{ matrix.sdk }}
+          path: results.txt
+
+  picture:
+    name: picture (${{ matrix.variant }})
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [Default, NoPlaceholders]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Run the app and take a picture
+        shell: pwsh
+        run: ./eng/screenshot.ps1 -Variant ${{ matrix.variant }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: picture-${{ matrix.variant }}
+          path: ${{ matrix.variant }}.png
+          if-no-files-found: error

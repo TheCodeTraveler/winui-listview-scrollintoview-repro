@@ -9,33 +9,26 @@
             <DataTemplate x:Key="TextRow">
                 <TextBlock Height="30" Text="{Binding Text}" />
             </DataTemplate>
-            <DataTemplate x:Key="DetailRow">
+            <DataTemplate x:Key="HiddenDetailRow">
                 <StackPanel>
                     <TextBlock Height="30" Text="{Binding Text}" />
                     <Border Height="120" Background="LightSteelBlue" Visibility="{Binding DetailVisibility}" />
                 </StackPanel>
             </DataTemplate>
-            <DataTemplate x:Key="CollapsedDetailRow">
-                <StackPanel>
-                    <TextBlock Height="30" Text="{Binding Text}" />
-                    <Border Height="120" Background="LightSteelBlue" Visibility="{Binding NoDetailVisibility}" />
-                </StackPanel>
-            </DataTemplate>
-            <DataTemplate x:Key="CompiledCollapsedDetailRow" x:DataType="local:Row">
+            <DataTemplate x:Key="HiddenDetailRowWithCompiledBinding" x:DataType="local:Row">
                 <StackPanel>
                     <TextBlock Height="30" Text="{x:Bind Text}" />
-                    <Border Height="120" Background="LightSteelBlue" Visibility="{x:Bind NoDetailVisibility}" />
+                    <Border Height="120" Background="LightSteelBlue" Visibility="{x:Bind DetailVisibility}" />
                 </StackPanel>
             </DataTemplate>
-            <ItemsPanelTemplate x:Key="KeepScrollOffsetPanel">
-                <ItemsStackPanel ItemsUpdatingScrollMode="KeepScrollOffset" />
-            </ItemsPanelTemplate>
             <Style x:Key="CompactRow" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
                 <Setter Property="MinHeight" Value="0" />
             </Style>
         </Grid.Resources>
-        <Button Click="OnScrollClicked" Content="Show a new list and scroll to row 75 after 200 ms" />
+        <Button Click="OnScrollClicked" Content="Show a new list and scroll row 75 to the top after 200 ms" />
         <TextBlock x:Name="Status" Grid.Row="1" Text="Row 75 should end up at the top of the list." />
-        <Grid x:Name="ListHost" Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Top" Width="300" Height="500" />
+        <Border Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="Gray" BorderThickness="1">
+            <Grid x:Name="ListHost" Width="300" Height="500" />
+        </Border>
     </Grid>
 </Window>
