@@ -2,6 +2,8 @@
 
 `ListView.ScrollIntoView(item, ScrollIntoViewAlignment.Leading)` can leave the requested row far from the top when the `ListViewItem` style sets `MinHeight="0"`. A second call repairs it.
 
+Reported as [microsoft/microsoft-ui-xaml#13713](https://github.com/microsoft/microsoft-ui-xaml/issues/13713), with the root cause and workarounds.
+
 | Row 75 requested, `MinHeight="0"` | Same, with `ShowsScrollingPlaceholders="False"` |
 |---|---|
 | ![The list shows row 46 at the top](pictures/default.png) | ![The list shows row 75 at the top](pictures/no-placeholders.png) |
