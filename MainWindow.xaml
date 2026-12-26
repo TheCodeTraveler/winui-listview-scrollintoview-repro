@@ -2,6 +2,7 @@
     x:Class="ScrollIntoViewRepro.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ScrollIntoViewRepro"
     Title="ScrollIntoView repro">
     <Grid x:Name="Root" Padding="20" RowSpacing="12" RowDefinitions="Auto,Auto,*">
         <Grid.Resources>
@@ -18,6 +19,12 @@
                 <StackPanel>
                     <TextBlock Height="30" Text="{Binding Text}" />
                     <Border Height="120" Background="LightSteelBlue" Visibility="{Binding NoDetailVisibility}" />
+                </StackPanel>
+            </DataTemplate>
+            <DataTemplate x:Key="CompiledCollapsedDetailRow" x:DataType="local:Row">
+                <StackPanel>
+                    <TextBlock Height="30" Text="{x:Bind Text}" />
+                    <Border Height="120" Background="LightSteelBlue" Visibility="{x:Bind NoDetailVisibility}" />
                 </StackPanel>
             </DataTemplate>
             <ItemsPanelTemplate x:Key="KeepScrollOffsetPanel">

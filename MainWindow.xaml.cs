@@ -39,12 +39,12 @@ public sealed partial class MainWindow : Window
             ShowsScrollingPlaceholders = options.Variant is not "NoPlaceholders"
         };
 
-        if (options.Variant is not "DefaultMinHeight")
+        if (options.Variant is not ("DefaultMinHeight" or "KeepScrollOffsetDefaultMinHeight"))
         {
             list.ItemContainerStyle = (Style)Root.Resources["CompactRow"];
         }
 
-        if (options.Variant is "KeepScrollOffset")
+        if (options.Variant is "KeepScrollOffset" or "KeepScrollOffsetDefaultMinHeight")
         {
             list.ItemsPanel = (ItemsPanelTemplate)Root.Resources["KeepScrollOffsetPanel"];
         }
@@ -54,6 +54,7 @@ public sealed partial class MainWindow : Window
         ListHost.Children.Clear();
         ListHost.Children.Add(list);
         await loadedSource.Task;
+        list.UpdateLayout();
 
         return list;
     }

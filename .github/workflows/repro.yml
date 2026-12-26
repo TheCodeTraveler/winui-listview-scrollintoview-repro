@@ -40,8 +40,8 @@ jobs:
       matrix:
         sdk: ['2.7.2']
         rows: ['75', '0,50,0,75,20,75,33']
-        template: [TextRow, DetailRow, CollapsedDetailRow]
-        variant: [Default, NoPlaceholders, DefaultMinHeight, KeepScrollOffset]
+        template: [TextRow, DetailRow, CollapsedDetailRow, CompiledCollapsedDetailRow]
+        variant: [Default, NoPlaceholders, DefaultMinHeight, KeepScrollOffset, KeepScrollOffsetDefaultMinHeight]
         include:
           - { sdk: '1.8.260529003', rows: '75', template: CollapsedDetailRow, variant: Default }
           - { sdk: '1.8.260529003', rows: '0,50,0,75,20,75,33', template: TextRow, variant: Default }
