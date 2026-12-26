@@ -31,6 +31,12 @@ Click the button. It shows a new list and, 200 ms later, scrolls row 75 to the t
 | | `MinHeight="0"`, `ShowsScrollingPlaceholders="False"` | 0 of 1,253 | 0 of 1,330 |
 | | default `MinHeight` | 0 of 1,316 | 0 of 1,337 |
 
+The `OneScroll` case depends on the wait before the scroll ([timing run](https://github.com/TheCodeTraveler/winui-listview-scrollintoview-repro/actions/runs/51870063770)):
+
+| Wait before the scroll | 0 ms | 50 ms | 100 ms | 200 ms | 300 ms | 400 ms | 500 ms | 1,000 ms |
+|---|---|---|---|---|---|---|---|---|
+| Missed on 2.7.2 | 0 of 754 | 0 of 444 | 68 of 71 | 61 of 61 | 56 of 56 | 14 of 103 | 1 of 102 | 0 of 56 |
+
 Each job prints the scroll offset and every row near the viewport as `row@top+height` after each layout change.
 
 To run one case yourself:
